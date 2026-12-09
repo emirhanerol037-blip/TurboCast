@@ -59,7 +59,7 @@ class _TurboCastHomeState extends State<TurboCastHome> {
         'audio': true,
       });
 
-      final wsHandler = webSocketHandler((WebSocketChannel webSocket) {
+      final wsHandler = webSocketHandler((WebSocketChannel webSocket, String? protocol) {
         _activeSocket = webSocket;
         _setupWebRTC(webSocket);
       });
