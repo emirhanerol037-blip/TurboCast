@@ -18,13 +18,12 @@ jobs:
           cd turbocast_app
           flutter pub add flutter_webrtc shelf shelf_web_socket network_info_plus
           cp ../main.dart lib/main.dart
-          [ -f android/app/build.gradle.kts ] && sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle.kts || true
-          [ -f android/app/build.gradle ] && sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle || true
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle.kts
           sed -i 's/<application/ <uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"\/>\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"\/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"\/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
       - name: Build APK
         run: |
           cd turbocast_app
-          flutter build apk --release --no-tree-shake-icons
+          flutter build apk --release --no-tree-shake-icons --verbose 2>&1 | tail -n 80
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
