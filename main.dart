@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 import 'package:shelf/shelf.dart';
@@ -45,8 +46,33 @@ class _TurboCastHomeState extends State<TurboCastHome> {
   RTCPeerConnection? _peerConnection;
   WebSocketChannel? _activeSocket;
 
+  Future<bool> _startForegroundService() async {
+    const androidConfig = FlutterBackgroundAndroidConfig(
+      notificationTitle: 'TurboCast Yayında',
+      notificationText: 'Ekranınız yerel ağ üzerinden paylaşılıyor',
+      notificationImportance: AndroidNotificationImportance.normal,
+      notificationIcon: AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
+    );
+    bool initialized = await FlutterBackground.initialize(androidConfig: androidConfig);
+    if (initialized) {
+      return await FlutterBackground.enableBackgroundExecution();
+    }
+    return false;
+  }
+
   Future<void> _startBroadcast() async {
     try {
+      bool granted = await Helper.requestCapturePermission();
+      if (!granted) {
+        setState(() {
+          _serverUrl = 'Ekran paylaşım izni verilmedi';
+        });
+        return;
+      }
+
+      await _startForegroundService();
+      await Future.delayed(const Duration(milliseconds: 300));
+
       final info = NetworkInfo();
       final wifiIP = await info.getWifiIP() ?? '127.0.0.1';
 
@@ -137,6 +163,9 @@ class _TurboCastHomeState extends State<TurboCastHome> {
     await _activeSocket?.sink.close();
     await _httpServer?.close(force: true);
     _httpServer = null;
+    if (FlutterBackground.isBackgroundExecutionEnabled) {
+      await FlutterBackground.disableBackgroundExecution();
+    }
 
     setState(() {
       _isCasting = false;
